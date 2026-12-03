@@ -612,13 +612,21 @@ def summarize(root, args):
     print(target)
 
 
+def default_data_root() -> Path:
+    local_eb = Path("/local/eb")
+    if local_eb.is_dir():
+        user = os.environ.get("USER") or Path.home().name
+        return local_eb / user / "relrel-rt"
+    return Path.home() / "scratch/relrel-rt"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "command", choices=("train", "evaluate", "summarize", "check-model")
     )
     parser.add_argument(
-        "--data-root", type=Path, default=Path.home() / "scratch/relrel-rt"
+        "--data-root", type=Path, default=default_data_root()
     )
     parser.add_argument("--corpus", default="global-quantile")
     parser.add_argument("--holdout", default="holdout-val")

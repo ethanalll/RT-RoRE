@@ -6,7 +6,7 @@ The default training configuration starts from a fresh seed, uses 7,629 updates 
 
 ## Shared storage layout
 
-Set `DATA` to the same absolute path in both repositories. Every stage has a fixed location.
+Set `DATA` to the same absolute path in both repositories (defaults to `/local/eb/$USER/relrel-rt` when `/local/eb` exists, otherwise `~/scratch/relrel-rt`). Every stage has a fixed location.
 
 | Location under `DATA` | Contents |
 |---|---|
@@ -35,16 +35,18 @@ The repository pins the Rust toolchain to 1.88.0 for the archived dependency loc
 From the RelRel repo after `pixi install`:
 
 ```sh
-export DATA=/shared/scratch/relrel-rt
-make generate NAME=local-orig    DAG=local  DECODING=original COUNT=128 WORKERS=8
-make generate NAME=local-quant   DAG=local  DECODING=quantile COUNT=128 WORKERS=8
-make generate NAME=global-orig   DAG=global DECODING=original MAX_HOPS=2 COUNT=128 WORKERS=8
-make generate NAME=global-quant  DAG=global DECODING=quantile MAX_HOPS=2 COUNT=128 WORKERS=8
-make generate NAME=global-direct DAG=global DECODING=quantile SAMPLER=direct MATCH_EDGES_FROM=global-quant WORKERS=8
-make generate NAME=holdout-val   DAG=global DECODING=quantile COUNT=16 SEED_START=100000 WORKERS=8
+# Optional override (defaults to /local/eb/$USER/relrel-rt if /local/eb exists, else ~/scratch/relrel-rt)
+export DATA=/local/eb/$USER/relrel-rt
+make generate NAME=local-orig        DAG=local  DECODING=original COUNT=128 WORKERS=8
+make generate NAME=local-quant       DAG=local  DECODING=quantile COUNT=128 WORKERS=8
+make generate NAME=global-orig       DAG=global DECODING=original MAX_HOPS=2 COUNT=128 WORKERS=8
+make generate NAME=global-quant      DAG=global DECODING=quantile MAX_HOPS=2 COUNT=128 WORKERS=8
+make generate NAME=global-quant-text DAG=global DECODING=quantile MAX_HOPS=2 EXPORT_CAT=text COUNT=128 WORKERS=8
+make generate NAME=global-direct     DAG=global DECODING=quantile SAMPLER=direct MATCH_EDGES_FROM=global-quant WORKERS=8
+make generate NAME=holdout-val       DAG=global DECODING=quantile COUNT=16 SEED_START=100000 WORKERS=8
 ```
 
-Use a different `DATA` root and add `TINY=1 COUNT=4` for a smoke test. Keep training and holdout seed ranges disjoint.
+`EXPORT_CAT` is orthogonal to `DECODING`: `plurel_bool` (default) matches PluRel v1.0.0 binarization, `text` exports binary `[0, 1]` as `bool` and multiclass categoricals as distinct whole-word `all-MiniLM-L12-v2` tokens (`SemType::Text` context in RT), and `raw_int` keeps multiclass integer codes as `int64`. Use a different `DATA` root and add `TINY=1 COUNT=4` for a smoke test. Keep training and holdout seed ranges disjoint.
 
 ## 2. Prepare RT and RelBench caches
 
